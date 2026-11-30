@@ -148,11 +148,11 @@ describe('ListeAnnonces', () => {
     expect(TestBed.inject(AnnoncesService).prendrePublication()).toBe(false);
   });
 
-  it('propose toujours le lien pour publier une annonce', async () => {
+  it('ne répète pas le bouton « Publier une annonce », déjà dans le menu', async () => {
     const fixture = await afficher();
     http.expectOne('/api/troc/annonces').flush([chucky]);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('a[href="/annonces/nouvelle"]')?.textContent).toContain('Publier une annonce');
+    expect(fixture.nativeElement.querySelector('a[href="/annonces/nouvelle"]')).toBeNull();
   });
 });

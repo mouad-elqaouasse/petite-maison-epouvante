@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-/** Annonce telle que renvoyée par troc-service (US1a). */
+/** Annonce de la liste publique de troc-service (US1a) : sans l’identifiant de l’auteur (ADR 0030). */
 export interface Annonce {
   id: string;
   titre: string;
@@ -10,7 +10,6 @@ export interface Annonce {
   categorie: string;
   type: 'ECHANGE' | 'DON';
   statut: 'PUBLIEE' | 'RETIREE';
-  auteurId: string;
   photoUrl: string;
   creeLe: string;
 }
@@ -33,8 +32,8 @@ export class AnnoncesService {
     return this.http.get<Annonce[]>('/api/troc/annonces');
   }
 
-  publier(formulaire: FormData): Observable<Annonce> {
-    return this.http.post<Annonce>('/api/troc/annonces', formulaire);
+  publier(formulaire: FormData): Observable<unknown> {
+    return this.http.post('/api/troc/annonces', formulaire);
   }
 
   /** « Annonce publiée » à annoncer sur la liste, après la redirection. */
