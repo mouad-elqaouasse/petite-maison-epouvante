@@ -33,6 +33,8 @@ class SecuriteConfig {
         http.authorizeHttpRequests(regles -> regles
                         // /version reste public : vérification du SHA après déploiement sans compte (ADR 0011).
                         .requestMatchers(HttpMethod.GET, "/api/troc/version").permitAll()
+                        // Lecture publique (ADR 0030) : ces deux GET exactement, sans joker ; tout le reste exige un jeton.
+                        .requestMatchers(HttpMethod.GET, "/api/troc/annonces", "/api/troc/categories").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         // Hors /api : port de gestion jamais exposé par un Ingress (ADR 0007), sondes et métriques
                         // sans jeton ; sur le port de l'API, tout autre chemin reste un 404.

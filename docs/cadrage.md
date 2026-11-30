@@ -22,7 +22,10 @@ Les critères de la grille (E1…O2) sont indiqués entre crochets.
    à la catégorie). Un auteur abonné à la catégorie reçoit seulement la confirmation.
 5. **Modération a posteriori** : publication immédiate (`PUBLIEE`) ; un `MODERATEUR` peut retirer une annonce (`RETIREE`) ;
    un `USER` reçoit 403.
-6. **Liste des annonces réservée aux membres authentifiés** (seuls news et articles sont publics, `contexte.md` §2).
+6. **Lecture publique des annonces et des catégories** (`GET /annonces`, `GET /categories`, sans `auteurId`) ; publier,
+   centres d'intérêt et notifications réservés aux membres authentifiés. Modifié le 30/11/2026 (ADR 0030) : la liste
+   était réservée aux membres, par déduction de `contexte.md` §2 (« News et articles de fond accessibles à tout
+   internaute »), qui n'interdit pas d'ouvrir les annonces.
 
 ### 1.2 Architecture [E2]
 7. **Propriété des données** : `notification-service` détient les abonnements. `troc-service` publie l'événement `AnnoncePubliee`
@@ -251,7 +254,7 @@ Namespace `sandbox`, supprimé après usage, jamais en même temps que `app` si 
 
 ## 8. Liste pour le plan de remédiation
 - Photos hébergées hors UE (Cloudinary) — écart assumé pour le POC, documenté dans l'ADR 0022 (`contexte.md` §2).
-- Métadonnées EXIF (dont GPS) non supprimées des photos (RGPD).
+- Métadonnées EXIF (dont GPS) non supprimées des photos (RGPD) ; lisibles par tout internaute depuis l'ADR 0030.
 - Dépendance externe Cloudinary : quota, latence, disponibilité.
 - Perte possible d'un événement entre commit et publication → outbox transactionnelle.
 - Secrets créés à la main → Sealed Secrets, puis rotation automatique.

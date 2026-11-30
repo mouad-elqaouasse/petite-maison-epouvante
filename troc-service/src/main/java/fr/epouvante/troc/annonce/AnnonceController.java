@@ -16,12 +16,24 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-// API des annonces (US1a). Toutes les routes exigent un jeton (SecuriteConfig : /api/** authentifié).
+// API des annonces (US1a). Lecture publique de la liste et des catégories (ADR 0030) ; publier exige un jeton
+// (SecuriteConfig).
 @RestController
 @RequestMapping("/api/troc")
 class AnnonceController {
 
-    // Vue renvoyée au front : catégorie par son libellé, comme dans GET /categories.
+    // Vue publique de la liste : sans l'identifiant de l'auteur (sub Keycloak), qui permettrait à tout internaute de
+    // relier les annonces d'un membre (ADR 0030). Catégorie par son libellé, comme dans GET /categories.
+    record AnnoncePublique(UUID id, String titre, String description, String categorie, Annonce.Type type,
+            Annonce.Statut statut, String photoUrl, Instant creeLe) {
+
+        static AnnoncePublique de(Annonce a) {
+            return new AnnoncePublique(a.id(), a.titre(), a.description(), a.categorie().libelle(), a.type(),
+                    a.statut(), a.photoUrl(), a.creeLe());
+        }
+    }
+
+    // Vue renvoyée à l'auteur après sa publication.
     record AnnonceVue(UUID id, String titre, String description, String categorie, Annonce.Type type,
             Annonce.Statut statut, String auteurId, String photoUrl, Instant creeLe) {
 
@@ -47,8 +59,8 @@ class AnnonceController {
     }
 
     @GetMapping("/annonces")
-    List<AnnonceVue> annonces() {
-        return depot.publiees().stream().map(AnnonceVue::de).toList();
+    List<AnnoncePublique> annonces() {
+        return depot.publiees().stream().map(AnnoncePublique::de).toList();
     }
 
     // Champs facultatifs ici : FormulaireAnnonce relève toutes les erreurs ensemble (un 400, un message par champ).

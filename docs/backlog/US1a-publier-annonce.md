@@ -5,7 +5,7 @@
 | Service | `troc-service` |
 | Priorité MoSCoW | **Must** (`cadrage.md` §5) |
 | Dépendances | Aucune story. Prérequis techniques : realm Keycloak de test (comptes USER et MODERATEUR) ; Secret `cloudinary` créé sur le VPS (`deploy/scripts/cloudinary-secrets.sh`). |
-| Sources | `cadrage.md` §1.1 (points 1, 2, 3, 5, 6), §1.2 (points 7, 8), §2 ; `consignes.md` §1.2.1 ; ADR 0019 à 0022 |
+| Sources | `cadrage.md` §1.1 (points 1, 2, 3, 5, 6), §1.2 (points 7, 8), §2 ; `consignes.md` §1.2.1 ; ADR 0019 à 0022, 0030 |
 | Périmètre | **Élargi le 05/11/2026** : la photo est stockée sur Cloudinary dès cette story (ancienne US1b, fusionnée ici). |
 
 ## User story
@@ -109,10 +109,48 @@ Fonctionnalité: Publier une annonce de troc avec sa photo
     Alors la réponse a le statut 200
     Et la liste contient l'annonce "Affiche Halloween 1978" avec sa photo
 
-  Scénario: Consulter la liste sans jeton est refusé
-    Étant donné qu'aucun membre n'est connecté
+  Scénario: Un visiteur non connecté consulte la liste
+    Étant donné qu'alice a publié l'annonce "Figurine Chucky 1988"
+    Et qu'aucun membre n'est connecté
     Quand GET /annonces est appelé sans jeton
+    Alors la réponse a le statut 200
+    Et la liste contient l'annonce "Figurine Chucky 1988" avec sa photo
+
+  Plan du scénario: La liste n'expose pas l'identifiant de l'auteur
+    Étant donné qu'alice a publié une annonce valide
+    Quand GET /annonces est appelé <jeton>
+    Alors la réponse a le statut 200
+    Et aucune annonce n'a de champ "auteurId"
+    Et la réponse ne contient pas l'identifiant ("sub") d'alice
+
+    Exemples:
+      | jeton      |
+      | sans jeton |
+      | avec jeton |
+
+  Scénario: Un visiteur non connecté consulte les catégories
+    Étant donné qu'aucun membre n'est connecté
+    Quand GET /categories est appelé sans jeton
+    Alors la réponse a le statut 200
+    Et la liste contient exactement "Figurines", "Films", "BD", "Jeux de société" et "Goodies"
+
+  Plan du scénario: La lecture publique n'ouvre rien d'autre
+    Étant donné qu'aucun membre n'est connecté
+    Quand <requête> est appelé sans jeton
     Alors la réponse a le statut 401
+
+    Exemples:
+      | requête                                           |
+      | POST /annonces                                    |
+      | PUT /annonces                                     |
+      | PATCH /annonces                                   |
+      | DELETE /annonces                                  |
+      | GET /annonces/00000000-0000-0000-0000-000000000000 |
+      | POST /categories                                  |
+      | DELETE /categories                                |
+      | GET /categories/Films                             |
+      | GET /moi                                          |
+      | GET /inconnu                                      |
 
   Scénario: La liste des catégories est fournie par l'API
     Quand alice consulte GET /categories
@@ -187,7 +225,8 @@ Tests correspondants : `CloudinaryAcceptationTest` (publication de bout en bout)
 
 ## Écran Angular minimal
 
-Connexion par Keycloak (Authorization Code + PKCE, `keycloak-angular`). Les deux routes sont protégées par un guard.
+Connexion par Keycloak (Authorization Code + PKCE, `keycloak-angular`). Publier est protégé par un guard ; la liste
+est publique (ADR 0030), sur l'accueil et sur « Annonces ».
 
 1. **« Publier une annonce »** — formulaire :
    - titre (texte, 3 à 80 caractères), description (zone de texte, 1000 caractères max) ;
@@ -196,14 +235,16 @@ Connexion par Keycloak (Authorization Code + PKCE, `keycloak-angular`). Les deux
    - photo (champ fichier, `accept="image/jpeg,image/png,image/webp"`, 2 Mo max) ;
    - bouton « Publier » ; erreurs affichées sous chaque champ (contrôles côté client pour le confort, la règle fait foi côté serveur) ;
    - en cas de succès, redirection vers la liste.
-2. **« Annonces »** — liste des annonces publiées : photo, titre, catégorie, type, date.
+2. **« Annonces »** (publique) — liste des annonces publiées : photo, titre, catégorie, type, date. Le lien pour publier
+   est dans la barre, réservé aux membres connectés.
+3. **Accueil** (public) — grand titre, accroche « Le lieu de rêve pour frissonner » (`contexte.md` §1), puis la même liste.
 
 Accessibilité : chaque champ a un libellé, les messages d'erreur sont reliés au champ (vérifié par axe-core en E2E).
 
 ## Notes
 
 - `GET /categories` (décision du 27/10/2026) : `troc-service` expose la liste fermée des catégories, utilisée par les écrans de US1a et US2.
-  Comme le reste de l'API, il exige un jeton (seuls news et articles sont publics, `contexte.md` §2).
+  Public en lecture, comme `GET /annonces`, depuis le 30/11/2026 (ADR 0030) ; le reste de l'API exige un jeton.
 - Une photo invalide est refusée **avant** tout appel à `StockagePhoto` : Cloudinary accepte 10 Mio et le BMP, le contrôle
   de `troc-service` est la seule barrière (exp. 4).
 - `GET /annonces` renvoie les 50 annonces publiées les plus récentes (liste bornée pour les campagnes de charge, 05/11/2026).
@@ -212,7 +253,7 @@ Accessibilité : chaque champ a un libellé, les messages d'erreur sont reliés 
   une limite assumée (outbox dans le plan de remédiation) ; chaque échec est compté (`annonces_publiees_emission_echecs_total`).
 - Sortie réseau `troc-service` → Internet en 443 (NetworkPolicy `troc-sortie-https`, ADR 0021) ; CSP du front :
   `img-src 'self' https://res.cloudinary.com`.
-- Guard des deux écrans : attend la vérification silencieuse de session 10 s au plus, puis redirige vers la page de
+- Guard de l'écran « Publier une annonce » : attend la vérification silencieuse de session 10 s au plus, puis redirige vers la page de
   connexion de Keycloak (pas de page blanche si l'iframe est refusée) ; `checkLoginIframe` reste désactivé.
 - `POST` sans jeton → 401 et non 403 : protection CSRF ignorée sur `/api/**`, API sans session ni cookie (ADR 0023).
 - Hors de cette story : retrait par un modérateur (US5), réencodage des photos et suppression des métadonnées EXIF
