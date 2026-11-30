@@ -6,6 +6,8 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.startsWith;
 
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -234,9 +237,42 @@ class PublierAnnonceAcceptationTest {
     }
 
     @Test
-    @DisplayName("Consulter la liste sans jeton est refusé")
-    void consulter_la_liste_sans_jeton_est_refuse() {
-        api(null).get("/annonces").then().statusCode(401);
+    @DisplayName("Un visiteur non connecté consulte la liste")
+    void un_visiteur_non_connecte_consulte_la_liste() {
+        annonceValide().publier(alice).statusCode(201);
+
+        api(null).get("/annonces").then().statusCode(200)
+                .body("titre", contains("Figurine Chucky 1988"))
+                .body("[0].photoUrl", notNullValue());
+    }
+
+    // L'identifiant Keycloak de l'auteur permettrait à tout internaute de relier les annonces d'un membre (ADR 0030).
+    @ParameterizedTest(name = "avec jeton : {0}")
+    @DisplayName("La liste n'expose pas l'identifiant de l'auteur")
+    @ValueSource(booleans = {false, true})
+    void la_liste_n_expose_pas_l_identifiant_de_l_auteur(boolean connecte) {
+        annonceValide().publier(alice).statusCode(201);
+
+        String corps = api(connecte ? alice : null).get("/annonces").then().statusCode(200)
+                .body("[0]", not(hasKey("auteurId")))
+                .extract().asString();
+
+        assertThat(corps).doesNotContain(KeycloakPartage.sub(alice));
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @DisplayName("La lecture publique n'ouvre rien d'autre")
+    @CsvSource({"POST, /annonces", "PUT, /annonces", "PATCH, /annonces", "DELETE, /annonces",
+            "GET, /annonces/00000000-0000-0000-0000-000000000000", "POST, /categories", "DELETE, /categories",
+            "GET, /categories/Films", "GET, /moi", "GET, /inconnu"})
+    void la_lecture_publique_n_ouvre_rien_d_autre(String methode, String chemin) {
+        api(null).request(methode, chemin).then().statusCode(401);
+    }
+
+    // Hors Gherkin : un jeton présenté est toujours vérifié, même sur une lecture publique.
+    @Test
+    void un_jeton_invalide_reste_refuse_sur_la_lecture_publique() {
+        api("jeton-invalide").get("/annonces").then().statusCode(401);
     }
 
     // Hors Gherkin (ADR 0023) : l'API ne crée aucune session ni aucun cookie, avec ou sans jeton. C'est ce qui rend la
@@ -251,10 +287,11 @@ class PublierAnnonceAcceptationTest {
                 .header("Set-Cookie", org.hamcrest.Matchers.nullValue());
     }
 
-    // Hors Gherkin : GET /categories exige aussi un jeton (US1a, Notes : seuls news et articles sont publics).
     @Test
-    void consulter_les_categories_sans_jeton_est_refuse() {
-        api(null).get("/categories").then().statusCode(401);
+    @DisplayName("Un visiteur non connecté consulte les catégories")
+    void un_visiteur_non_connecte_consulte_les_categories() {
+        api(null).get("/categories").then().statusCode(200)
+                .body("$", containsInAnyOrder("Figurines", "Films", "BD", "Jeux de société", "Goodies"));
     }
 
     @Test
