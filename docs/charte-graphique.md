@@ -43,6 +43,9 @@ Fond : halo rouge discret en haut de page (`radial-gradient` sur `body`), aucune
 - **Bouton principal** : fond `--sang`, texte `--creme` en Atkinson 700, coins de 2 px, libellé à l'infinitif
   (« Publier l'annonce ») ; le même verbe dans le message de succès (« Annonce publiée »).
 - **Bouton secondaire** : fond transparent, contour 1 px `--creme`.
+- **Barre commune** : transparente sur le halo, fond `--nuit` et filet dès que la page défile ; logo en League Gothic
+  2 rem `--sang` (1,75 rem sous 480 px) ; page active soulignée de 3 px `--sang` (et `aria-current`). Membre : cloche, puis initiale et nom qui
+  déplient un menu. Visiteur : « Annonces » et « Se connecter » (contour `--creme`).
 - **Focus** : contour de 3 px `--creme`, décalé de 2 px, toujours visible.
 - **Champs** : libellé visible au-dessus de chaque champ, fond `--nuit`, bordure `--filet`, bordure `--creme` au focus.
 - **Erreurs** : en `--sang-texte`, liées au champ (`aria-describedby`), annoncées (`aria-live`).
