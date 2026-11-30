@@ -1,16 +1,15 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { Compte } from '../compte/compte';
-import { Versions } from '../versions/versions';
+import { GrilleAnnonces } from '../annonces/grille-annonces';
 
-/** Page d'accueil du squelette : versions en ligne (SQ-03) et compte connecté (SQ-06). */
+/** Page d'accueil publique : titre, accroche (docs/sujet/contexte.md §1), puis directement les annonces (ADR 0030). */
 @Component({
   selector: 'app-accueil',
-  imports: [Versions, Compte],
+  imports: [GrilleAnnonces],
   template: `
-    <main class="page">
+    <main class="page page-large">
       <h1 class="maison">La Petite Maison de l’Épouvante</h1>
-      <app-versions />
-      <app-compte />
+      <p class="accroche">Le lieu de rêve pour frissonner</p>
+      <app-grille-annonces />
     </main>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

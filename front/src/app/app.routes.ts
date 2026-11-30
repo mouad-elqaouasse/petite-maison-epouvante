@@ -5,11 +5,12 @@ import { PublierAnnonce } from './annonces/publier-annonce';
 import { CentresInteret } from './centres-interet/centres-interet';
 import { connexionGuard } from './compte/connexion.guard';
 import { Notifications } from './notifications/notifications';
+import { Statut } from './statut/statut';
 
 export const routes: Routes = [
   { path: '', component: Accueil, title: 'La Petite Maison de l’Épouvante' },
-  // US1a : écrans réservés aux membres connectés.
-  { path: 'annonces', component: ListeAnnonces, canActivate: [connexionGuard], title: 'Annonces — La Petite Maison de l’Épouvante' },
+  // Lecture publique des annonces (ADR 0030) ; publier est réservé aux membres connectés (US1a).
+  { path: 'annonces', component: ListeAnnonces, title: 'Annonces — La Petite Maison de l’Épouvante' },
   {
     path: 'annonces/nouvelle',
     component: PublierAnnonce,
@@ -30,5 +31,7 @@ export const routes: Routes = [
     canActivate: [connexionGuard],
     title: 'Mes notifications — La Petite Maison de l’Épouvante',
   },
+  // Page de démonstration (versions, compte), sans lien dans le menu.
+  { path: 'statut', component: Statut, title: 'Statut — La Petite Maison de l’Épouvante' },
   { path: '**', redirectTo: '' },
 ];
