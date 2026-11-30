@@ -8,4 +8,4 @@ resources:
   - hpa.yaml
 images:
   - name: ghcr.io/mouad-elqaouasse/petite-maison-epouvante/troc-service
-    newTag: "52c485f6bffd451bc755eaebbfdcc835bbab9b9e"
+    newTag: "5d1f2a7bbe362f1e126257f3eb621d5a9403c23b"
