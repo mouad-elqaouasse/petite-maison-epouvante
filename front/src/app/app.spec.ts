@@ -46,9 +46,9 @@ describe('App (en-tête)', () => {
 
   it('marque la page courante avec aria-current, et elle seule', async () => {
     const page = await afficher('/annonces/nouvelle');
-    const courants = [...page.querySelectorAll('nav a[aria-current="page"]')].map((a) => a.textContent?.trim());
+    const courants = [...page.querySelectorAll('.entete-liens a[aria-current="page"]')].map((a) => a.textContent?.trim());
 
-    expect(courants).toEqual(['Publier une annonce']);
+    expect(courants).toEqual(['Publier']);
   });
 
   // US2 : lien vers « Mes centres d'intérêt ».
@@ -69,10 +69,47 @@ describe('App (en-tête)', () => {
     expect(lien?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('non connecté : pas d\'en-tête', async () => {
+  it('non connecté : seulement le logo, « Annonces » et « Se connecter »', async () => {
     etat.set({ etat: 'deconnecte' });
     const page = await afficher();
 
-    expect(page.querySelector('header')).toBeNull();
+    const liens = [...page.querySelectorAll('header a')];
+    expect(liens.map((a) => a.textContent?.trim())).toEqual(['La Petite Maison', 'Annonces']);
+    const boutons = [...page.querySelectorAll<HTMLButtonElement>('header button')];
+    expect(boutons.map((b) => b.textContent?.trim())).toEqual(['Se connecter']);
+    boutons[0].click();
+    expect(session.connecter).toHaveBeenCalled();
+  });
+
+  it('serveur de connexion injoignable : « Se connecter » reste proposé', async () => {
+    etat.set({ etat: 'erreur' });
+    const page = await afficher();
+
+    expect(page.querySelector('header button')?.textContent?.trim()).toBe('Se connecter');
+  });
+
+  it('vérification de la session : ni « Se connecter » ni compte, pour éviter un clignotement', async () => {
+    etat.set({ etat: 'verification' });
+    const page = await afficher();
+
+    expect(page.querySelector('header button')).toBeNull();
+    expect(page.querySelector('header a[href="/annonces"]')).not.toBeNull();
+  });
+
+  it('barre transparente en haut de page, opaque au défilement', async () => {
+    const page = await afficher();
+    const barre = page.querySelector('header') as HTMLElement;
+    const defiler = async (y: number) => {
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+      window.dispatchEvent(new Event('scroll'));
+      await new Promise((suite) => setTimeout(suite, 50));
+    };
+    expect(barre.classList).not.toContain('entete-opaque');
+
+    await defiler(120);
+    expect(barre.classList).toContain('entete-opaque');
+
+    await defiler(0);
+    expect(barre.classList).not.toContain('entete-opaque');
   });
 });
