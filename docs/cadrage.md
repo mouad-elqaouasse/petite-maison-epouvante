@@ -147,13 +147,13 @@ Les critères de la grille (E1…O2) sont indiqués entre crochets.
 | PostgreSQL (une instance, une base par service) | 1 | 64 / 256 Mio | 45 Mio | 80 Mio |
 | RabbitMQ (sonde `tcpSocket`, exp. 2) | 1 | 128 / 256 Mio | 83 Mio (exp. 2 : 95 Mio, 126 avec 10 000 messages) | 130 Mio |
 | Prometheus | 1 | 64 / 256 Mio | 40 Mio | 100 Mio |
-| Grafana | 1 | 128 / 320 Mio (limite relevée le 03/11/2026, SQ-07) | 208 Mio (mémoire propre) | 220 Mio |
+| Grafana | 1 | 128 / 384 Mio (limite relevée le 03/11/2026, SQ-07, puis le 02/12/2026) | 208 Mio (mémoire propre) ; 333 Mo au plus haut le 02/12/2026 | 330 Mio |
 | kube-state-metrics | 1 | 32 / 64 Mio | — | 30 Mio |
 | Flux (source- et kustomize-controller) | 1 chacun | 64 / 256 Mio par contrôleur | ≈ 50 Mio (exp. 3) | 100 Mio |
 | Front nginx | 1 | 16 / 32 Mio | — | 10 Mio |
 | troc-service (`MaxRAMPercentage=75`) | 1–3 | 256 / 384 Mio | — | 3 × 250 = 750 Mio |
 | notification-service | 1 (fixe) | 256 / 320 Mio | — | 250 Mio |
-| **Total au pic** | | | | **≈ 3 600 Mio** (marge ≈ 190 Mio après l'expérience 3, swap de 2 Go en tampon) |
+| **Total au pic** | | | | **≈ 3 710 Mio** (marge ≈ 80 Mio depuis le 02/12/2026 : Grafana à 330 Mio au lieu de 220 ; ≈ 190 Mio après l'expérience 3 ; swap de 2 Go en tampon) |
 
     Plan B : si la marge mesurée pendant les tests de charge est insuffisante (swap qui monte ou pod tué par manque de
     mémoire, `OOMKilled`), le HPA de `troc-service` passe à 2 replicas maximum.
