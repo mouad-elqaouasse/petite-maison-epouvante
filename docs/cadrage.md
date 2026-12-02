@@ -153,7 +153,7 @@ Les critères de la grille (E1…O2) sont indiqués entre crochets.
 | Front nginx | 1 | 16 / 32 Mio | — | 10 Mio |
 | troc-service (`MaxRAMPercentage=75`) | 1–3 | 256 / 384 Mio | — | 3 × 250 = 750 Mio |
 | notification-service | 1 (fixe) | 256 / 320 Mio | — | 250 Mio |
-| **Total au pic** | | | | **≈ 3 600 Mio** (marge ≈ 190 Mio après l'expérience 3, swap de 2 Go en tampon) |
+| **Total au pic** | | | | **≈ 3 710 Mio** (marge ≈ 80 Mio depuis le 02/12/2026 : Grafana à 330 Mio au lieu de 220 ; ≈ 190 Mio après l'expérience 3 ; swap de 2 Go en tampon) |
 
     Plan B : si la marge mesurée pendant les tests de charge est insuffisante (swap qui monte ou pod tué par manque de
     mémoire, `OOMKilled`), le HPA de `troc-service` passe à 2 replicas maximum.
