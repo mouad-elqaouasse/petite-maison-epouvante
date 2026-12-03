@@ -1,5 +1,5 @@
 # HPA de troc-service : 1 à 3 replicas, cible 50 % du CPU demandé (docs/cadrage.md §1.4.17, ADR 0005).
-# Fenêtres de stabilisation par défaut : montée immédiate, descente après 300 s (exp. 1).
+# Montée : un pod de plus par minute au plus (ADR 0031) ; descente par défaut, après 300 s de stabilisation (exp. 1).
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -20,3 +20,9 @@ spec:
         target:
           type: Utilization
           averageUtilization: 50
+  behavior:
+    scaleUp:
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
